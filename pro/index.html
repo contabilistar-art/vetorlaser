@@ -1275,9 +1275,10 @@ select,input,button{max-width:100%}
       <label style="color:var(--muted);font-size:14px">Estilo:</label>
       <select id="preset">
         <option value="cut">Corte limpo (2 cores) — ideal p/ laser</option>
-        <option value="detail">Detalhado (mais cores)</option>
-        <option value="poster">Posterizado (arte)</option>
+        <option value="detail">Detalhado (mais cores, para arte, não para corte)</option>
+        <option value="poster">Posterizado (pôster/arte)</option>
       </select>
+      <label style="color:var(--ink);font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="nobg" checked style="width:18px;height:18px;max-width:none"> Remover fundo (só o desenho)</label>
       <button class="btn" id="convert" disabled>Converter tudo</button>
     </div>
     <div class="status" id="status">Aguardando imagens…</div>
@@ -1286,6 +1287,9 @@ select,input,button{max-width:100%}
 </main>
 <footer class="wrap">VetorLaser PRO — obrigado pela compra. Suporte: transformaebooks@gmail.com</footer>
 
+<script>
+window.vlStripBg=function(svg,dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const W=c.width-1,H=c.height-1;const px=[[0,0],[W,0],[0,H],[W,H]].map(([a,b])=>x.getImageData(a,b,1,1).data);const transp=px.filter(p=>p[3]<20).length>=2;const bg=[0,1,2].map(k=>Math.round(px.reduce((s,p)=>s+p[k],0)/4));const doc=new DOMParser().parseFromString(svg,'image/svg+xml');const ps=[...doc.querySelectorAll('path')];const col=p=>{const m=(p.getAttribute('fill')||'').match(/rgb\((\d+),(\d+),(\d+)\)/);return m?[+m[1],+m[2],+m[3]]:null};const op=p=>parseFloat(p.getAttribute('opacity')||p.getAttribute('fill-opacity')||'1');let rm;if(transp){rm=ps.filter(p=>op(p)<0.1)}else{let best=null,bd=1e9;ps.forEach(p=>{const k=col(p);if(!k)return;const d=(k[0]-bg[0])**2+(k[1]-bg[1])**2+(k[2]-bg[2])**2;if(d<bd){bd=d;best=k.join(',')}});rm=best&&bd<3000?ps.filter(p=>(col(p)||[]).join(',')===best):[]}if(rm.length&&rm.length<ps.length){rm.forEach(p=>p.remove());res(new XMLSerializer().serializeToString(doc))}else res(svg)}catch(e){res(svg)}};im.onerror=()=>res(svg);im.src=dataUrl})};
+</script>
 <script>
   const fileInput=document.getElementById('file'),drop=document.getElementById('drop'),
     convertBtn=document.getElementById('convert'),statusEl=document.getElementById('status'),
@@ -1320,7 +1324,7 @@ select,input,button{max-width:100%}
       itemsEl.appendChild(div);
       if(it.svg){
         const o=document.getElementById('out'+i);o.innerHTML=it.svg;
-        const s=o.querySelector('svg');if(s){s.setAttribute('viewBox','0 0 '+s.getAttribute('width')+' '+s.getAttribute('height'));s.removeAttribute('width');s.removeAttribute('height');s.style.maxHeight='76px'}
+        const s=o.querySelector('svg');if(s){s.setAttribute('viewBox','0 0 '+s.getAttribute('width')+' '+s.getAttribute('height'));s.removeAttribute('width');s.removeAttribute('height');s.style.maxHeight='110px';o.style.background='#fff';o.style.borderRadius='6px'}
         const b=document.createElement('button');b.className='btn';b.textContent='Baixar SVG';
         b.onclick=()=>downloadSvg(it);document.getElementById('dl'+i).appendChild(b);
       }
@@ -1333,7 +1337,7 @@ select,input,button{max-width:100%}
     let n=0;
     queue.forEach(it=>{
 
-      ImageTracer.imageToSVG(it.dataUrl,svg=>{it.svg=svg;n++;render();if(n===queue.length)done()},presets[presetSel.value]);
+      ImageTracer.imageToSVG(it.dataUrl,async svg=>{if(document.getElementById('nobg').checked){svg=await vlStripBg(svg,it.dataUrl)}it.svg=svg;n++;render();if(n===queue.length)done()},presets[presetSel.value]);
     });
   });
   function done(){convertBtn.disabled=false;statusEl.textContent='Pronto! Baixe cada SVG (limpo, sem marca d’água).';const pes=queue.filter(q=>q.svg&&q.svg.length>1048576).map(q=>q.name);if(pes.length){statusEl.textContent+=' Atenção: '+pes.length+' arquivo(s) ficaram pesados (mais de 1 MB) e podem travar o programa da máquina: '+pes.join(', ')+'. Para corte, prefira o estilo “Corte limpo” ou imagens mais simples.'}}
