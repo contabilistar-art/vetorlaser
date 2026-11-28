@@ -1270,7 +1270,8 @@ if(typeof define === 'function' && define.amd){
   .pane{background:#10151c;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:230px;display:flex;flex-direction:column}
   .pane h4{margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
   .pane .view{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .pane img,.pane svg{max-width:100%;max-height:200px}
+  .pane img,.pane svg{max-width:100%;max-height:380px}
+  #viewOut{background:#fff;border-radius:8px}
   .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
   select{background:#10151c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit}
   .btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:11px 20px;font-weight:700;cursor:pointer;font:inherit}
@@ -1329,9 +1330,10 @@ select,input,button{max-width:100%}
       <label style="color:var(--muted);font-size:14px">Estilo do traço:</label>
       <select id="preset">
         <option value="cut">Corte limpo (2 cores) — ideal p/ laser</option>
-        <option value="detail">Detalhado (mais cores)</option>
-        <option value="poster">Posterizado (arte)</option>
+        <option value="detail">Detalhado (mais cores, para arte, não para corte)</option>
+        <option value="poster">Posterizado (pôster/arte)</option>
       </select>
+      <label style="color:var(--ink);font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="nobg" checked style="width:18px;height:18px;max-width:none"> Remover fundo (só o desenho)</label>
       <button class="btn" id="convert" disabled>Converter em SVG</button>
       <button class="btn gold" id="download" style="display:none">⬇ Baixar este SVG (Pro, R$27)</button>
     </div>
@@ -1376,6 +1378,7 @@ select,input,button{max-width:100%}
 </a>
 
 <script>
+window.vlStripBg=function(svg,dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const W=c.width-1,H=c.height-1;const px=[[0,0],[W,0],[0,H],[W,H]].map(([a,b])=>x.getImageData(a,b,1,1).data);const transp=px.filter(p=>p[3]<20).length>=2;const bg=[0,1,2].map(k=>Math.round(px.reduce((s,p)=>s+p[k],0)/4));const doc=new DOMParser().parseFromString(svg,'image/svg+xml');const ps=[...doc.querySelectorAll('path')];const col=p=>{const m=(p.getAttribute('fill')||'').match(/rgb\((\d+),(\d+),(\d+)\)/);return m?[+m[1],+m[2],+m[3]]:null};const op=p=>parseFloat(p.getAttribute('opacity')||p.getAttribute('fill-opacity')||'1');let rm;if(transp){rm=ps.filter(p=>op(p)<0.1)}else{let best=null,bd=1e9;ps.forEach(p=>{const k=col(p);if(!k)return;const d=(k[0]-bg[0])**2+(k[1]-bg[1])**2+(k[2]-bg[2])**2;if(d<bd){bd=d;best=k.join(',')}});rm=best&&bd<3000?ps.filter(p=>(col(p)||[]).join(',')===best):[]}if(rm.length&&rm.length<ps.length){rm.forEach(p=>p.remove());res(new XMLSerializer().serializeToString(doc))}else res(svg)}catch(e){res(svg)}};im.onerror=()=>res(svg);im.src=dataUrl})};
   const fileInput=document.getElementById('file'),drop=document.getElementById('drop'),
     convertBtn=document.getElementById('convert'),downloadBtn=document.getElementById('download'),
     statusEl=document.getElementById('status'),viewIn=document.getElementById('viewIn'),
@@ -1412,10 +1415,10 @@ select,input,button{max-width:100%}
     if(window.fbq)fbq('trackCustom','ConverteuImagem',{preset:presetSel.value});
     setTimeout(()=>{
       try{
-        ImageTracer.imageToSVG(dataUrl,svg=>{
+        ImageTracer.imageToSVG(dataUrl,async svg=>{if(document.getElementById('nobg').checked){svg=await vlStripBg(svg,dataUrl)}
           lastSvg=svg;viewOut.innerHTML=svg;
           const s=viewOut.querySelector('svg');
-          if(s){s.setAttribute('viewBox','0 0 '+s.getAttribute('width')+' '+s.getAttribute('height'));s.removeAttribute('width');s.removeAttribute('height');s.style.maxHeight='200px'}
+          if(s){s.setAttribute('viewBox','0 0 '+s.getAttribute('width')+' '+s.getAttribute('height'));s.removeAttribute('width');s.removeAttribute('height');s.style.maxHeight='380px'}
           downloadBtn.style.display='';downloadBtn.disabled=false;downloadBtn.classList.add('pulse');convertBtn.disabled=false;setStep(4);
           statusEl.textContent='Pronto! Veja o resultado no quadro “Vetor”. Gostou? Clique em “Baixar este SVG” para liberar o download com o Pro (R$27, pagamento único, garantia de 7 dias).';if(svg.length>1048576){statusEl.textContent+=' Atenção: este arquivo ficou pesado ('+(svg.length/1048576).toFixed(1)+' MB) e pode travar o programa da máquina. Para corte, prefira o estilo “Corte limpo” ou uma imagem mais simples.'}
         },presets[presetSel.value]);
