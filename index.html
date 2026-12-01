@@ -1363,7 +1363,7 @@ select,input,button{max-width:100%}
       <li>Processamento em lote (vários arquivos)</li>
     </ul>
     <!-- TROCAR o href pelo hotlink real da Hotmart. Manter ?src= pro rastreio por criativo -->
-    <a class="btn gold" id="proBtn" href="https://pay.hotmart.com/R106600139E?src=site" style="text-decoration:none;font-size:17px;padding:13px 28px">Quero o Pro por R$27</a>
+    <a class="btn gold" id="proBtn" href="https://pay.hotmart.com/R106600139E?checkoutMode=10&src=site" style="text-decoration:none;font-size:17px;padding:13px 28px">Quero o Pro por R$27</a>
     <p style="color:var(--muted);font-size:12px;margin-top:14px">Pagamento seguro via Hotmart. Garantia de 7 dias.</p>
   </section>
 
@@ -1427,7 +1427,7 @@ window.vlStripBg=function(svg,dataUrl){return new Promise(res=>{const im=new Ima
   });
   // Baixar: leva ao checkout do Pro (modelo prévia grátis, 25/11)
   const vlSrc=(new URLSearchParams(location.search).get('src')||'site').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,30)||'site';
-  const vlPay='https://pay.hotmart.com/R106600139E?src=';
+  const vlPay='https://pay.hotmart.com/R106600139E?checkoutMode=10&src=';
   document.querySelectorAll('a[href^="https://pay.hotmart.com/R106600139E"]').forEach(x=>x.href=vlPay+vlSrc);
   downloadBtn.addEventListener('click',()=>{if(!lastSvg)return;if(window.fbq)fbq('track','InitiateCheckout',{value:27,currency:'BRL'});statusEl.textContent='Abrindo o pagamento seguro da Hotmart… Depois da compra você recebe o acesso ao Pro e baixa este e quantos arquivos quiser.';window.open(vlPay+vlSrc+'_baixar','_blank','noopener');});
   proBtn.addEventListener('click',()=>{if(window.fbq)fbq('track','InitiateCheckout',{value:27,currency:'BRL'})});
